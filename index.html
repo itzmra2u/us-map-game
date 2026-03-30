@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>US Expansion Puzzle Game - Advanced</title>
+<style>
+body { font-family: Arial; text-align: center; background:#111; color:white; }
+h1 { margin-top: 10px; }
+#topbar { margin:10px; }
+button { margin:5px; padding:8px 12px; border:none; border-radius:6px; cursor:pointer; }
+#game { display:flex; justify-content:center; gap:20px; margin-top:20px; }
+#pieces, #board {
+  width: 500px; height: 500px;
+  border:2px dashed #555;
+  position:relative;
+}
+.tile {
+  position:absolute;
+  border:2px solid #222;
+  background-size: 500px 500px;
+  cursor:grab;
+}
+.correct { outline:3px solid lime; }
+#prompt { margin-top:10px; font-size:18px; }
+#message { margin-top:10px; font-weight:bold; }
+</style>
+</head>
+<body>
+<h1>US Expansion Puzzle (Advanced)</h1>
+
+<div id="topbar">
+  <button onclick="startGame()">Start</button>
+  <button onclick="toggleMode()">Toggle Test Mode</button>
+  <button onclick="showHint()">Hint</button>
+  <span id="timer">Time: 0s</span>
+  <span id="penalty">Penalties: 0</span>
+</div>
+
+<div id="prompt"></div>
+<div id="game">
+  <div id="pieces"></div>
+  <div id="board"></div>
+</div>
+<div id="message"></div>
+
+<script>
+const img = "map.jpg";
+let timerInterval, time = 0, penalties = 0;
+let currentIndex = 0;
+let testMode = false;
+
+const regions = [
+  {name:"Original 13 States", x:350, y:150, w:150, h:200},
+  {name:"Louisiana Purchase", x:200, y:150, w:200, h:200},
+  {name:"Texas Annexation", x:200, y:300, w:200, h:150},
+  {name:"Oregon Country", x:0, y:0, w:200, h:150},
+  {name:"Mexican Cession", x:0, y:150, w:200, h:250},
+  {name:"Florida Cession", x:350, y:300, w:150, h:150},
+  {name:"Gadsden Purchase", x:100, y:400, w:150, h:100},
+  {name:"Great Britain Cession North", x:200, y:0, w:200, h:150},
+  {name:"Great Britain Cession East", x:350, y:0, w:150, h:150},
+  {name:"Midwest Expansion", x:300, y:150, w:200, h:200},
+  {name:"Southern Expansion", x:250, y:250, w:250, h:200}
+];
+
+let order = [];
+
+const piecesDiv = document.getElementById("pieces");
+const boardDiv = document.getElementById("board");
+const timerEl = document.getElementById("timer");
+const penaltyEl = document.getElementById("penalty");
+const promptEl = document.getElementById("prompt");
+const messageEl = document.getElementById("message");
+
+function shuffle(arr) {
+  return arr.sort(() => Math.random() - 0.5);
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  time = 0; penalties = 0;
+  timerInterval = setInterval(() => {
+    time++;
+    timerEl.textContent = `Time: ${time}s`;
+  }, 1000);
+}
+
+function createPiece(region, index) {
+  const tile = document.createElement("div");
+  tile.className = "tile";
+  tile.style.width = region.w + "px";
+  tile.style.height = region.h + "px";
+  tile.style.backgroundImage = `url(${img})`;
+  tile.style.backgroundPosition = `-${region.x}px -${region.y}px`;
+  tile.style.left = Math.random()*300 + "px";
+  tile.style.top = Math.random()*300 + "px";
+  tile.dataset.index = index;
+  tile.draggable = true;
+
+  tile.addEventListener("dragstart", e => {
+    e.dataTransfer.setData("text/plain", index);
+  });
+
+  return tile;
+}
+
+function startGame() {
+  piecesDiv.innerHTML = "";
+  boardDiv.innerHTML = "";
+  messageEl.textContent = "";
+  currentIndex = 0;
+  order = shuffle([...Array(regions.length).keys()]);
+
+  regions.forEach((r,i) => piecesDiv.appendChild(createPiece(r,i)));
+
+  regions.forEach((r,i) => {
+    const slot = document.createElement("div");
+    slot.style.position = "absolute";
+    slot.style.left = r.x + "px";
+    slot.style.top = r.y + "px";
+    slot.style.width = r.w + "px";
+    slot.style.height = r.h + "px";
+
+    slot.addEventListener("dragover", e => e.preventDefault());
+
+    slot.addEventListener("drop", e => {
+      const id = parseInt(e.dataTransfer.getData("text/plain"));
+
+      if ((!testMode && id === order[currentIndex]) || (testMode && id === i)) {
+        const tile = document.querySelector(`[data-index='${id}']`);
+        tile.style.left = r.x + "px";
+        tile.style.top = r.y + "px";
+        tile.classList.add("correct");
+        boardDiv.appendChild(tile);
+        currentIndex++;
+        nextPrompt();
+      } else {
+        penalties++;
+        penaltyEl.textContent = `Penalties: ${penalties}`;
+      }
+    });
+
+    boardDiv.appendChild(slot);
+  });
+
+  nextPrompt();
+  startTimer();
+}
+
+function nextPrompt() {
+  if (currentIndex < regions.length) {
+    promptEl.textContent = testMode ? "" : "Place: " + regions[order[currentIndex]].name;
+  } else {
+    clearInterval(timerInterval);
+    messageEl.textContent = `🎉 Done! Time: ${time}s | Penalties: ${penalties}`;
+  }
+}
+
+function toggleMode() {
+  testMode = !testMode;
+  alert(testMode ? "Test Mode ON" : "Guided Mode ON");
+}
+
+function showHint() {
+  if (!testMode && currentIndex < regions.length) {
+    alert("Look around the area where this region belongs geographically.");
+  }
+}
+</script>
+</body>
+</html>
